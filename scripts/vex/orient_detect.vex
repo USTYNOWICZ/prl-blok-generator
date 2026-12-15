@@ -1,0 +1,14 @@
+vector2 acc = {0, 0};
+for (int pr = 0; pr < nprimitives(0); pr++) {
+    int pts[] = primpoints(0, pr);
+    int n = len(pts);
+    for (int i = 0; i < n; i++) {
+        vector e = point(0,"P",pts[(i+1)%n]) - point(0,"P",pts[i]);
+        float a = atan2(e.z, e.x);
+        acc += length(set(e.x, 0, e.z)) * set(cos(4*a), sin(4*a));
+    }
+}
+float th = atan2(acc.y, acc.x) / 4.0;
+vector4 q = dihedral({1,0,0}, set(cos(th), 0, sin(th)));
+setdetailattrib(0, "orient", q);
+setdetailattrib(0, "pivot", getbbox_center(0));

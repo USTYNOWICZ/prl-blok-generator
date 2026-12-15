@@ -1,0 +1,36 @@
+float m = chf("../CTRL/module"); // width of module in PRL architecture. Module is standardised unit - like lego bricks, but more sad.
+
+//loop OSM footprints
+
+for (int pr = 0; pr < nprimitives(0); pr++) {
+    int pts[] = primpoints(0, pr);    //list of points of footprint in direction around its shape
+    int n = len(pts);
+    vector P[], Q[];    //2 copies of points: P - original, Q - corected (data cant override itself, hence 2 copies)
+    foreach (int p; pts) {
+        vector v = point(0, "P", p);
+        append(P, v);
+        v.x = rint(v.x / m) * m; //snap point to nearest grid (example: value is 4.13 : 4.13/0.6 = 6,88, rounded is 7, a 7*0.6 = 4.2
+        v.z = rint(v.z / m) * m;
+        append(Q, v);
+    }
+    for (int i = 0; i < n; i++) {
+        int j = (i + 1) % n; //each edge decides: %n is for going back to the first point - shape is closed 
+        vector e = P[j] - P[i]; //e - edges vector. If edge goes more to X than Z - is horisontal (both ends has to have same z
+        vector a = Q[i], b = Q[j];
+        if (abs(e.x) >= abs(e.z)) {            // horisontal edge: the same Z (abs : negative to positive values convertion)
+            float z = rint((P[i].z + P[j].z) * 0.5 / m) * m; //round both ends and snap to grid
+            a.z = z; b.z = z;
+        } else {                               // otherwise it is vertical edge : same X
+            float x = rint((P[i].x + P[j].x) * 0.5 / m) * m; 
+            a.x = x; b.x = x;
+        }
+        Q[i] = a; Q[j] = b;     //edge from p0 (3.1) to p12 (3.5) is almost vertical, bc X has 12 meters, 
+                                //and Z 0.4 m. rounded is 3.3 and on the grid is 3,6. Both ends gets 3,6 and its bueno.
+                                //corners has 90 deg, cose each point belongs to both vert and horis edge. Vertical edge sets Z and vertical sets X
+                                //so corner gets both coordinates from straight walls ,that belongs to its crossection.
+    }
+    for (int i = 0; i < n; i++)
+        setpointattrib(0, "P", pts[i], Q[i]);   //after calculations assign corected points.
+     // !warning! method is not failproof. Tested on PRL walls size 0.3 and 0.6 meters
+        
+}

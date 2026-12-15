@@ -1,0 +1,64 @@
+// --- parametry ---
+float bw = chi("../CTRL/bay_mod") * chf("../CTRL/module");   // szerokość osi (3,6 m)
+int ent  = chi("../CTRL/entrance_side");
+
+// --- w którą stronę blok jest długi? ---
+vector sz = getbbox_size(0);
+int longX = 0;
+if (sz.x >= sz.z) {
+    longX = 1;
+}
+
+// --- normalna ściany (w którą stronę patrzy) ---
+vector n = prim_normal(0, @primnum, 0.5, 0.5);
+
+// --- szerokość ściany ---
+int pp[] = primpoints(0, @primnum);
+vector lo = point(0, "P", pp[0]);
+vector hi = lo;
+foreach (int p; pp) {
+    vector q = point(0, "P", p);
+    lo = min(lo, q);
+    hi = max(hi, q);
+}
+float w = max(hi.x - lo.x, hi.z - lo.z);
+
+// --- czy ściana patrzy wzdłuż długiej osi bloku? (wtedy to szczyt) ---
+int facesAlongLong = 0;
+if (longX == 1) {
+    if (abs(n.x) > 0.5) facesAlongLong = 1;
+} else {
+    if (abs(n.z) > 0.5) facesAlongLong = 1;
+}
+
+// --- rola ściany ---
+if (w < bw - 0.01) {
+    s@side = "jog";                 // węższa niż jedna oś: uskok / wiatrołap
+}
+else if (facesAlongLong == 1) {
+    s@side = "gable";               // ściana szczytowa
+}
+else {
+    // długa ściana: która strona to wejścia?
+    float s;
+    if (longX == 1) {
+        s = n.z;
+    } else {
+        s = n.x;
+    }
+    int positive = 0;
+    if (s > 0) positive = 1;
+
+    if (positive == ent) {
+        s@side = "front";           // wejścia
+    } else {
+        s@side = "back";            // balkony
+    }
+}
+s@class = "wall_panel";
+
+// --- kolor podglądu ---
+if      (s@side == "front") @Cd = {1, 0, 0};   // czerwony
+else if (s@side == "back")  @Cd = {0, 0, 1};   // niebieski
+else if (s@side == "gable") @Cd = {0, 1, 0};   // zielony
+else                        @Cd = {1, 1, 0};   // żółty (jog)

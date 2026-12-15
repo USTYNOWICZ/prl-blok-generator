@@ -1,0 +1,58 @@
+// --- parametry ---
+float m  = chf("../CTRL/module");
+float fh = chf("../CTRL/floor_h");
+int bmod = chi("../CTRL/bay_mod");
+
+// --- wymiary tej ściany ---
+vector n = prim_normal(0, @primnum, 0.5, 0.5);
+vector right = normalize(cross({0, 1, 0}, n));   // "w prawo" patrząc na ścianę
+int pp[] = primpoints(0, @primnum);
+vector lo = point(0, "P", pp[0]);
+vector hi = lo;
+foreach (int p; pp) {
+    vector q = point(0, "P", p);
+    lo = min(lo, q);
+    hi = max(hi, q);
+}
+vector c = (lo + hi) * 0.5;
+float L = abs(dot(hi - lo, right));              // długość ściany
+float H = hi.y - lo.y;                           // wysokość ściany
+vector o = c - right * L * 0.5;                  // lewy dolny róg
+o.y = lo.y;
+
+// --- podział na osie: ile modułów i ile osi ---
+int M = int(rint(L / m));
+int nb = int(rint(M / float(bmod)));
+if (nb < 1) {
+    nb = 1;
+}
+int base  = M / nb;           // moduły na oś
+int extra = M - nb * base;    // nadwyżka do rozdania
+int nf = int(rint(H / fh));   // liczba pięter
+
+// --- tworzenie płyt ---
+float x = 0;
+for (int i = 0; i < nb; i++) {
+    int wmod = base;
+    if (((i + 1) * extra) / nb != (i * extra) / nb) {
+        wmod = base + 1;      // ta oś dostaje dodatkowy moduł
+    }
+    float w = wmod * m;
+    for (int f = 0; f < nf; f++) {
+        vector p0 = o + right * x + set(0, f * fh, 0);
+        vector up = set(0, fh, 0);
+        int a = addpoint(0, p0);
+        int b = addpoint(0, p0 + up);
+        int d = addpoint(0, p0 + up + right * w);
+        int e = addpoint(0, p0 + right * w);
+        int pr = addprim(0, "poly", a, b, d, e);
+        setprimattrib(0, "side",  pr, s@side);
+        setprimattrib(0, "class", pr, s@class);
+        setprimattrib(0, "floor", pr, f);
+        setprimattrib(0, "bay",   pr, i);
+        vector col = rand(set(f, i, len(s@side)));
+        setprimattrib(0, "Cd", pr, col);
+    }
+    x += w;
+}
+removeprim(0, @primnum, 1);   // usuń starą, niepociętą ścianę

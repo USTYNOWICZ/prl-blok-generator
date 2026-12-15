@@ -1,0 +1,7 @@
+vector4 q = detail(0, "orient");
+vector  c = detail(0, "pivot");
+float   m = chf("../CTRL/module");
+vector  p = qrotate(qinvert(q), @P - c);
+p.x = rint(p.x / m) * m;
+p.z = rint(p.z / m) * m;
+@P = p;

@@ -1,0 +1,3 @@
+vector4 q = detail(0, "orient");
+vector  c = detail(0, "pivot");
+@P = qrotate(q, @P) + c;

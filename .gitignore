@@ -1,0 +1,6 @@
+cache/
+render/
+backup/
+ref/_raw/
+dataset/
+*.bgeo.sc
