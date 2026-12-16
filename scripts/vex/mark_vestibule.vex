@@ -1,0 +1,16 @@
+// Only ground-floor facade panels
+if (s@class != "wall_panel") return;
+if (i@floor != 0) return;
+
+vector n = prim_normal(0, @primnum, 0.5, 0.5);        // panel facing direction
+vector c = primuv(0, "P", @primnum, {0.5, 0.5, 0});   // panel center
+float maxd = chf("../CTRL/vestibule_max");
+
+// Shoot a ray outward; a hit means a vestibule stands in front of this panel
+vector hitP; vector hitUV;
+int hit = intersect(3, c + n * 0.01, n * maxd, hitP, hitUV); //source geo (4th pin)
+if (hit >= 0) {
+    i@vestibule = 1;
+    f@vest_depth = distance(c, hitP);
+    @Cd = {1, 0, 0};   // red preview
+}
