@@ -1,0 +1,42 @@
+// Stair strip: panels above each entrance, same wall, same bay
+
+// 1. Collect entrance panels (center + facing direction)
+vector ec[];
+vector en[];
+for (int pr = 0; pr < nprimitives(0); pr++) {
+    if (prim(0, "entrance", pr) == 1) {
+        vector c = primuv(0, "P", pr, {0.5, 0.5, 0});
+        vector n = prim_normal(0, pr, 0.5, 0.5);
+        append(ec, c);
+        append(en, n);
+    }
+}
+
+// 2. Every upper-floor panel aligned with an entrance becomes "stair"
+vector up = {0, 1, 0};
+float tol = 0.05;
+for (int pr = 0; pr < nprimitives(0); pr++) {
+    string cls = prim(0, "class", pr);
+    int fl = prim(0, "floor", pr);
+    if (cls != "wall_panel" || fl < 1) {
+        continue;
+    }
+    vector c = primuv(0, "P", pr, {0.5, 0.5, 0});
+    vector n = prim_normal(0, pr, 0.5, 0.5);
+
+    for (int i = 0; i < len(ec); i++) {
+        // Same facing direction?
+        if (dot(n, en[i]) < 0.99) {
+            continue;
+        }
+        vector v = c - ec[i];
+        vector right = normalize(cross(up, en[i]));
+        float along = abs(dot(v, right));   // offset along the wall
+        float plane = abs(dot(v, en[i]));   // offset off the wall plane
+        if (along < tol && plane < tol) {
+            setprimattrib(0, "facade_role", pr, "stair");
+            setprimattrib(0, "Cd", pr, {1, 0.6, 0});   // orange preview
+            break;
+        }
+    }
+}

@@ -1,0 +1,61 @@
+//guard clause: test for entrance attr. existance 
+int found = 0;
+for (int pr = 0; pr < nprimitives(0); pr++) {
+    if (prim(0, "entrance", pr) == 1) {
+        found = 1;
+        break;
+    }
+}
+if (found == 1) {
+    return;   // if entrance exist, do nothing.
+}
+
+// 2. Collect ground-floor panels on the entrance wall
+int cand[];
+vector cen[];
+for (int pr = 0; pr < nprimitives(0); pr++) {
+    string side = prim(0, "side", pr);
+    int fl = prim(0, "floor", pr);
+    if (side == "front" && fl == 0) {
+        vector c = primuv(0, "P", pr, {0.5, 0.5, 0});   // explicit type avoids ambiguity
+        append(cand, pr);
+        append(cen, c);
+    }
+}
+int n = len(cand);
+if (n == 0) {
+    return;
+}
+
+// 3. Find the long axis of the wall and sort panels along it
+vector lo = cen[0];
+vector hi = cen[0];
+foreach (vector c; cen) {
+    lo = min(lo, c);
+    hi = max(hi, c);
+}
+int useX = 0;
+if (hi.x - lo.x > hi.z - lo.z) {
+    useX = 1;
+}
+float key[];
+foreach (vector c; cen) {
+    if (useX == 1) {
+        append(key, c.x);
+    } else {
+        append(key, c.z);
+    }
+}
+int order[] = argsort(key);
+
+// 4. Spread entrances evenly: one in the middle of each segment
+int k = chi("../CTRL/stairwells");
+float d = 2 * chf("../CTRL/module");   // default vestibule depth: 1.2 m
+for (int i = 0; i < k; i++) {
+    int idx = int(floor(n * (i + 0.5) / k));
+    int pr = cand[order[idx]];
+    setprimattrib(0, "entrance", pr, 1);
+    setprimattrib(0, "entrance_source", pr, "rule");
+    setprimattrib(0, "vest_depth", pr, d);
+    setprimattrib(0, "Cd", pr, {1, 0, 0});
+}
