@@ -1,0 +1,30 @@
+float m = chf("../CTRL/module");
+
+// needs connectivity SOP before - is looking for primitive attribute "piece"
+
+// how many pieces
+int npc = 0;
+for (int pr = 0; pr < nprimitives(0); pr++) {
+    npc = max(npc, prim(0, "piece", pr) + 1);
+}
+
+// usuń kawałki węższe niż 1,5 modułu (0,9 m)
+for (int c = 0; c < npc; c++) {
+    int prs[] = findattribval(0, "prim", "piece", c);
+    vector lo = {1e9, 1e9, 1e9};
+    vector hi = {-1e9, -1e9, -1e9};
+    foreach (int pr; prs) {
+        int pts[] = primpoints(0, pr);
+        foreach (int p; pts) {
+            vector q = point(0, "P", p);
+            lo = min(lo, q);
+            hi = max(hi, q);
+        }
+    }
+    float w = min(hi.x - lo.x, hi.z - lo.z);
+    if (w < m * 1.5) {
+        foreach (int pr; prs) {
+            removeprim(0, pr, 1);
+        }
+    }
+}
