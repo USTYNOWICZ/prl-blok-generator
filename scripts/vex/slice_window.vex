@@ -1,0 +1,129 @@
+// Slice a window panel into cells according to s@win_layout
+//   "W"  = one wide window
+//   "Wn" = wide + narrow on the right
+//   "nW" = narrow on the left + wide
+float ww   = chf("win_w");     // wide window width (1.5)
+float nw   = chf("narrow_w");  // narrow window width (0.6)
+float gap  = chf("gap_w");     // wall between the two windows (0.3)
+float wh   = chf("win_h");     // window height (1.5)
+float sill = chf("sill_h");    // sill height above floor (0.9)
+
+int pts[] = primpoints(0, @primnum);
+if (len(pts) != 4) {
+    return;
+}
+
+// Local frame from the panel itself - does not depend on point order
+vector n = prim_normal(0, @primnum, 0.5, 0.5);
+vector up = {0, 1, 0};
+vector right = normalize(cross(up, n));
+
+float umin = 1e9;
+float umax = -1e9;
+float vmin = 1e9;
+float vmax = -1e9;
+foreach (int pt; pts) {
+    vector p = point(0, "P", pt);
+    float u = dot(p, right);
+    umin = min(umin, u);
+    umax = max(umax, u);
+    vmin = min(vmin, p.y);
+    vmax = max(vmax, p.y);
+}
+vector p0 = point(0, "P", pts[0]);
+vector o = p0 + right * (umin - dot(p0, right));
+o.y = vmin;
+float pw = umax - umin;
+float ph = vmax - vmin;
+
+// Width of the whole window group, with a fallback when it does not fit
+float min_pier = chf("min_pier");   // smallest wall left on each side (0.45)
+string lay = s@win_layout;
+
+float group_w = ww;
+if (lay == "Wn" || lay == "nW") {
+    group_w = ww + gap + nw;
+}
+
+// The pair does not fit: drop the narrow window
+if (lay != "W" && group_w > pw - 2 * min_pier) {
+    lay = "W";
+    group_w = ww;
+}
+
+// Even one wide window does not fit: keep the panel as blank wall
+if (group_w > pw - 2 * min_pier) {
+    return;
+}
+
+float pier = (pw - group_w) * 0.5;
+float top  = ph - sill - wh;
+if (top <= 0) {
+    return;
+}
+
+// Columns: widths + what each column is
+float cols[];
+string ctype[];
+append(cols, pier);  append(ctype, "pier");
+if (lay == "nW") {
+    append(cols, nw);  append(ctype, "opening_narrow");
+    append(cols, gap); append(ctype, "pier");
+    append(cols, ww);  append(ctype, "opening");
+}
+else if (lay == "Wn") {
+    append(cols, ww);  append(ctype, "opening");
+    append(cols, gap); append(ctype, "pier");
+    append(cols, nw);  append(ctype, "opening_narrow");
+}
+else {
+    append(cols, ww);  append(ctype, "opening");
+}
+append(cols, pier);  append(ctype, "pier");
+
+float rows[] = array(sill, wh, top);
+
+// Build the cells
+float u0 = 0;
+for (int i = 0; i < len(cols); i++) {
+    float v0 = 0;
+    for (int j = 0; j < 3; j++) {
+        vector a = o + right * u0             + up * v0;
+        vector b = o + right * u0             + up * (v0 + rows[j]);
+        vector c = o + right * (u0 + cols[i]) + up * (v0 + rows[j]);
+        vector d = o + right * (u0 + cols[i]) + up * v0;
+
+        int pr = addprim(0, "poly", addpoint(0, a), addpoint(0, b),
+                                    addpoint(0, c), addpoint(0, d));
+
+        // Cell name: window columns get sill wall / opening / lintel
+        string cell = "pier";
+        if (ctype[i] != "pier") {
+            if (j == 0) { cell = "sill_wall"; }
+            if (j == 1) { cell = ctype[i]; }
+            if (j == 2) { cell = "lintel"; }
+        }
+
+        setprimattrib(0, "class", pr, s@class);
+        setprimattrib(0, "side", pr, s@side);
+        setprimattrib(0, "facade_role", pr, s@facade_role);
+        setprimattrib(0, "win_layout", pr, lay);
+        setprimattrib(0, "floor", pr, i@floor);
+        setprimattrib(0, "bay", pr, i@bay);
+        setprimattrib(0, "cell", pr, cell);
+
+        if (cell == "opening") {
+            setprimattrib(0, "Cd", pr, {0.1, 0.15, 0.25});   // dark blue
+        }
+        else if (cell == "opening_narrow") {
+            setprimattrib(0, "Cd", pr, {0.1, 0.3, 0.3});     // dark teal
+        }
+        else {
+            setprimattrib(0, "Cd", pr, {0.8, 0.75, 0.65});   // beige wall
+        }
+        v0 += rows[j];
+    }
+    u0 += cols[i];
+}
+
+removeprim(0, @primnum, 1);

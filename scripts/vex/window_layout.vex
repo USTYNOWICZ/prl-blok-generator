@@ -1,0 +1,45 @@
+// Returns 1 if bay b is a balcony column (same rule as in facade_roles)
+int is_balcony_bay(int b; int step) {
+    if (step <= 0) {
+        return 0;
+    }
+    if (b < 1) {
+        return 0;
+    }
+    if ((b - 1) % step == 0) {
+        return 1;
+    }
+    return 0;
+}
+
+// Which balcony step applies to this wall?
+int step = 0;
+if (s@side == "front") {
+    step = chi("../CTRL/balcony_step_front");
+}
+else if (s@side == "back") {
+    step = chi("../CTRL/balcony_step_back");
+}
+
+// Narrow window goes toward the neighbouring balcony
+int left  = is_balcony_bay(i@bay - 1, step);
+int right = is_balcony_bay(i@bay + 1, step);
+
+s@win_layout = "W";
+if (right == 1) {
+    s@win_layout = "Wn";
+}
+else if (left == 1) {
+    s@win_layout = "nW";
+}
+
+// Preview colors
+if (s@win_layout == "W") {
+    @Cd = {0.3, 0.5, 0.9};   // blue
+}
+else if (s@win_layout == "Wn") {
+    @Cd = {1.0, 0.5, 0.1};   // orange
+}
+else {
+    @Cd = {1.0, 0.9, 0.2};   // yellow
+}
